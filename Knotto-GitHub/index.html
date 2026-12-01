@@ -1,0 +1,481 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Knotto</title>
+<style>
+/* VOICE: playful, snappy, candy arcade
+   IDEA: a toy board of tangled arrow-lines you slide out one by one
+   PICTURE: the board itself; on the menu a live demo board that solves itself
+   COLOUR and TYPE: deep plum ground, six candy line colours, Fredoka
+   LAYOUT: menu = logo, live board, big Play; game = top bar, board, tools */
+:root{color-scheme:dark;--bg:#1d1424;--bg2:#2a1d33;--bg3:#3a2a47;--board:#33243f;--ink:#fff4ea;--mute:#b8a6c4;--gold:#ffc94d;--n:6}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{margin:0;background:radial-gradient(120% 80% at 50% 0%,#3a2547 0%,var(--bg) 60%);color:var(--ink);
+font:600 16px/1.4 Fredoka,ui-rounded,'SF Pro Rounded',system-ui,sans-serif;overflow:hidden;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:manipulation}
+.screen{position:fixed;inset:0;display:none;flex-direction:column;align-items:center;justify-content:space-between;
+padding:max(14px,env(safe-area-inset-top)) 16px max(18px,env(safe-area-inset-bottom))}
+.screen.on{display:flex}
+button{font-family:inherit}
+/* menu */
+.mtop{width:min(100%,540px);display:flex;justify-content:space-between;align-items:center}
+.logo{text-align:center;margin-top:2vh}
+.logo h1{margin:0;font-size:clamp(52px,15vw,76px);line-height:1;letter-spacing:-1px;font-weight:700;
+background:linear-gradient(180deg,#fff4ea 30%,#ffc94d);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 5px 0 #6b3f1c)}
+.logo p{margin:6px 0 0;color:var(--mute);font-weight:500}
+.demo{position:relative;width:min(70vw,300px,34vh);aspect-ratio:1;border-radius:22px;background:var(--board);
+box-shadow:0 18px 40px rgba(0,0,0,.45);background-image:radial-gradient(circle,rgba(255,255,255,.09) 9%,transparent 11%);background-size:calc(100%/var(--n)) calc(100%/var(--n));
+animation:float 4s ease-in-out infinite;pointer-events:none;overflow:hidden}
+.demo svg{overflow:hidden}
+@keyframes float{50%{transform:translateY(-8px) rotate(-1.5deg)}}
+.mbtns{display:flex;flex-direction:column;gap:14px;width:min(100%,360px)}
+.mrow{display:flex;gap:12px}
+.mrow .btn{flex:1;justify-content:center}
+/* shared */
+.pill{display:flex;align-items:center;gap:6px;background:var(--bg2);border-radius:14px;padding:6px 12px;font-size:17px}
+.coin{display:inline-block;width:1em;height:1em;border-radius:50%;vertical-align:-.14em;background:radial-gradient(circle at 35% 30%,#fff0b8,#ffc94d 45%,#c98a12);box-shadow:inset 0 -.12em 0 rgba(120,70,0,.35),0 0 0 .06em #a86f0c}
+.home{display:grid;place-items:center;background:var(--bg3)}
+.icon{width:44px;height:44px;border-radius:14px;border:0;background:var(--bg2);color:var(--ink);font-size:20px;cursor:pointer}
+.btn{min-height:56px;padding:0 22px;border-radius:18px;border:0;font:700 18px Fredoka,ui-rounded,'SF Pro Rounded',system-ui,sans-serif;color:#2a1730;cursor:pointer;
+background:var(--gold);box-shadow:0 5px 0 #c08a17;display:flex;align-items:center;justify-content:center;gap:8px}
+.btn:active{transform:translateY(3px);box-shadow:0 2px 0 #c08a17}
+.btn.big{min-height:68px;font-size:24px;border-radius:22px}
+.btn.big small{font-size:15px;opacity:.75;font-weight:600}
+.btn.alt{background:#4a3557;color:var(--ink);box-shadow:0 5px 0 #2c1f35}
+.btn.alt:active{box-shadow:0 2px 0 #2c1f35}
+.btn.blue{background:#4dd2ff;box-shadow:0 5px 0 #1d8fb8}
+.btn.green{background:#7fe07a;box-shadow:0 5px 0 #3f9d3c}
+.btn[disabled]{opacity:.55}
+.btn .cnt{background:rgba(0,0,0,.16);border-radius:9px;padding:1px 8px;font-size:15px}
+.btn:focus-visible,.icon:focus-visible{outline:3px solid #4dd2ff;outline-offset:3px}
+/* game */
+.top{width:min(100%,540px);display:flex;align-items:center;justify-content:space-between;gap:8px}
+.lvl{display:flex;align-items:center;gap:4px}
+.lvl b{font-size:24px;font-weight:700}
+.lvl small{color:var(--mute);font-size:14px}
+.nav{width:30px;height:34px;border-radius:10px;border:0;background:transparent;color:var(--mute);font:700 18px Fredoka,ui-rounded,'SF Pro Rounded',system-ui,sans-serif;cursor:pointer}
+.hearts{display:flex;gap:2px;font-size:20px}
+.hearts span{transition:transform .3s,opacity .3s}
+.hearts span.off{opacity:.2;transform:scale(.8);filter:grayscale(1)}
+.mid{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;width:100%;gap:14px}
+.sub{display:flex;align-items:center;gap:14px;color:var(--mute);font-size:15px}
+.sub b{color:var(--ink)}
+.chestbar{display:flex;align-items:center;gap:6px}
+.chestbar i{display:block;width:70px;height:8px;border-radius:9px;background:var(--bg3);overflow:hidden}
+.chestbar i u{display:block;height:100%;background:var(--gold);border-radius:9px;transition:width .5s}
+.board{position:relative;width:min(94vw,560px,64vh);aspect-ratio:1;border-radius:22px;background-color:var(--board);
+background-image:radial-gradient(circle,rgba(255,255,255,.09) 9%,transparent 11%);
+background-size:calc(100%/var(--n)) calc(100%/var(--n));box-shadow:0 18px 40px rgba(0,0,0,.45),inset 0 2px 0 rgba(255,255,255,.06)}
+.board.shake{animation:shake .35s}
+@keyframes shake{20%{transform:translateX(-7px)}40%{transform:translateX(6px)}60%{transform:translateX(-4px)}80%{transform:translateX(2px)}}
+.board svg,.demo svg{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
+.board svg{overflow:visible}
+.board svg{cursor:pointer}
+.sn.hint{animation:hint .8s infinite}
+@keyframes hint{50%{opacity:.35}}
+.intro svg{animation:pop .4s}
+@keyframes pop{from{transform:scale(.85);opacity:0}}
+.tools{display:flex;gap:12px;width:min(100%,540px);justify-content:center}
+.howto{position:fixed;left:50%;bottom:120px;transform:translateX(-50%);background:var(--bg3);border-radius:14px;padding:10px 16px;
+font-size:15px;box-shadow:0 8px 20px rgba(0,0,0,.4);transition:opacity .4s;white-space:nowrap;z-index:5}
+.howto.off{opacity:0;pointer-events:none}
+.toast{position:fixed;left:50%;top:90px;transform:translate(-50%,-20px);background:var(--bg3);border-radius:14px;padding:10px 18px;opacity:0;transition:.3s;z-index:30;pointer-events:none}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+/* modals */
+.modal{position:fixed;inset:0;background:rgba(15,8,20,.75);display:none;align-items:center;justify-content:center;padding:20px;z-index:20}
+.modal.on{display:flex}
+.card{width:min(100%,360px);background:var(--bg2);border-radius:26px;padding:26px 22px;text-align:center;box-shadow:0 20px 50px rgba(0,0,0,.5);animation:rise .35s}
+@keyframes rise{from{transform:translateY(30px) scale(.94);opacity:0}}
+.card h2{margin:0 0 6px;font-size:32px;line-height:1.05}
+.card p{margin:0 0 16px;color:var(--mute);font-weight:500}
+.card .btn{width:100%;margin-top:10px}
+.stars{font-size:44px;letter-spacing:6px;margin:6px 0 8px}
+.stars i{font-style:normal;display:inline-block;animation:spin .5s backwards}
+.stars i.off{opacity:.2;filter:grayscale(1)}
+@keyframes spin{from{transform:scale(0) rotate(-90deg)}}
+.reward{font-size:26px;margin:4px 0 12px}
+.ad{font-size:13px;color:var(--mute);border:2px dashed #5b4569;border-radius:16px;padding:28px 12px}
+.ad b{display:block;font-size:22px;color:var(--ink)}
+.chest{font-size:96px;line-height:1;margin:6px 0 10px;cursor:pointer;display:inline-block;animation:wob 1s infinite}
+.chest.open{animation:boom .5s forwards}
+@keyframes wob{10%,30%{transform:rotate(-8deg)}20%,40%{transform:rotate(8deg)}50%{transform:none}}
+@keyframes boom{50%{transform:scale(1.4)}to{transform:scale(1.1)}}
+.row{display:flex;justify-content:space-between;align-items:center;padding:12px 4px;border-bottom:1px solid var(--bg3);font-size:18px}
+.sw{width:56px;height:32px;border-radius:20px;border:0;background:var(--bg3);position:relative;cursor:pointer}
+.sw::after{content:"";position:absolute;top:4px;left:4px;width:24px;height:24px;border-radius:50%;background:var(--mute);transition:.2s}
+.sw.on{background:#7fe07a}.sw.on::after{left:28px;background:#fff}
+.steps{text-align:left;margin:0 0 6px;padding:0;list-style:none}
+.steps li{display:flex;gap:12px;align-items:flex-start;margin-bottom:12px;color:var(--ink);font-weight:500}
+.steps li b{flex:none;width:30px;height:30px;border-radius:50%;background:var(--gold);color:#2a1730;display:grid;place-items:center}
+.confetti{position:fixed;inset:0;pointer-events:none;z-index:25}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition-duration:.01s!important}}
+</style>
+</head>
+<body>
+
+<!-- MENU -->
+<section class="screen on" id="menu">
+  <div class="mtop">
+    <div class="pill"><i class="coin"></i> <span class="coins">0</span></div>
+    <button class="icon" id="setBtn" aria-label="Settings">⚙️</button>
+  </div>
+  <div class="logo"><h1>Knotto</h1><p>Untangle every arrow</p></div>
+  <div class="demo" id="demo"></div>
+  <div class="mbtns">
+    <button class="btn big" id="playBtn">▶ Play <small id="playLv">Level 1</small></button>
+    <button class="btn blue" id="dailyBtn">📅 Daily challenge</button>
+    <div class="mrow">
+      <button class="btn alt" id="howBtn">❓ How to play</button>
+    </div>
+  </div>
+</section>
+
+<!-- GAME -->
+<section class="screen" id="game">
+  <div class="top">
+    <button class="icon home" id="homeBtn" aria-label="Menu"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10v9.5h13V10"/><path d="M10 19.5v-5h4v5"/></svg></button>
+    <div class="lvl">
+      <button class="nav test" id="prev" aria-label="Previous level">‹</button>
+      <div><small id="lvLabel">Level</small> <b id="lv">1</b></div>
+      <button class="nav test" id="next" aria-label="Next level">›</button>
+    </div>
+    <div class="hearts" id="hearts"></div>
+    <div class="pill"><i class="coin"></i> <span class="coins">0</span></div>
+  </div>
+  <div class="mid">
+    <div class="sub"><span>Lines: <b id="cnt">0</b></span><span class="chestbar" id="chestbar">🎁 <i><u id="chestFill"></u></i></span></div>
+    <div class="board" id="board"></div>
+  </div>
+  <div class="tools">
+    <button class="btn alt" id="restart">↻ Restart</button>
+    <button class="btn" id="hintBtn">💡 Hint <span class="cnt"><i class="coin"></i> 50</span></button>
+  </div>
+</section>
+<div class="howto off" id="howto">Tap a line — it slides out the way its arrow points</div>
+<div class="toast" id="toast"></div>
+
+<!-- MODALS -->
+<div class="modal" id="win"><div class="card">
+  <h2 id="winTitle">Level clear!</h2><div class="stars" id="stars"></div>
+  <div class="reward"><i class="coin"></i> +<span id="winCoins">0</span></div>
+  <button class="btn green" id="doubleBtn">▶ Watch ad: x2 coins</button>
+  <button class="btn" id="nextBtn">Next level →</button>
+  <button class="btn alt menuBtn"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10v9.5h13V10"/><path d="M10 19.5v-5h4v5"/></svg> Menu</button>
+</div></div>
+
+<div class="modal" id="lose"><div class="card">
+  <h2>Out of hearts</h2><p>Your line crashed into another one.</p>
+  <button class="btn green" id="reviveBtn">▶ Watch ad: +1 heart</button>
+  <button class="btn alt" id="retryBtn">↻ Retry level</button>
+  <button class="btn alt menuBtn"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10v9.5h13V10"/><path d="M10 19.5v-5h4v5"/></svg> Menu</button>
+</div></div>
+
+<div class="modal" id="chestM"><div class="card">
+  <h2 id="chestTitle">Chest unlocked!</h2><p id="chestTxt">Tap to open</p>
+  <div class="chest" id="chestIco">🎁</div>
+  <button class="btn" id="chestBtn" hidden>Collect</button>
+</div></div>
+
+<div class="modal" id="coinsM"><div class="card">
+  <h2>Need coins</h2><p id="coinsTxt">A hint costs <i class="coin"></i> 50. Get free coins?</p>
+  <button class="btn green" id="adCoinsBtn">▶ Watch ad: +<i class="coin"></i> 60</button>
+  <button class="btn alt" data-close>Not now</button>
+</div></div>
+
+<div class="modal" id="setM"><div class="card">
+  <h2>Settings</h2>
+  <div class="row">🎵 Music <button class="sw" data-k="music" aria-label="Music"></button></div>
+  <div class="row">🔊 Sounds <button class="sw" data-k="sound" aria-label="Sounds"></button></div>
+  <div class="row">📳 Vibration <button class="sw" data-k="vibe" aria-label="Vibration"></button></div>
+  <button class="btn alt" data-close>Done</button>
+</div></div>
+
+<div class="modal" id="howM"><div class="card">
+  <h2>How to play</h2>
+  <ul class="steps">
+    <li><b>1</b>Tap a line. It slides out in the direction its arrow points.</li>
+    <li><b>2</b>If another line is in the way, it crashes and you lose a ❤️.</li>
+    <li><b>3</b>Find the right order and clear the whole board.</li>
+    <li><b>4</b>Stuck? Use 💡 Hint to light up a line that can escape.</li>
+  </ul>
+  <button class="btn" data-close>Got it!</button>
+</div></div>
+
+<div class="modal" id="adModal"><div class="card">
+  <div class="ad"><b id="adTitle">Ad</b>Test ad — AdMob shows a real ad in the app<br><span id="adT">2</span>s</div>
+</div></div>
+<canvas class="confetti" id="cf"></canvas>
+
+<script>
+{
+const TEST_MODE=false; // shows ‹ › level jump buttons. Set false before release.
+const ADS_ENABLED=false; // v1 ships without ads. Set true (and add real AdMob ids) to turn them on.
+const $=s=>document.getElementById(s);
+const D=[[-1,0],[0,1],[1,0],[0,-1]];
+const inb=(i,j,n)=>i>=0&&i<n&&j>=0&&j<n;
+
+/* ---------- save ---------- */
+let save={lvl:1,coins:200,seen:0,music:true,sound:true,vibe:true,daily:'',streak:0,howShown:false};
+try{const s=JSON.parse(localStorage.getItem('knotto'));if(s)save=Object.assign(save,s)}catch(e){}
+const persist=()=>{try{localStorage.setItem('knotto',JSON.stringify(save))}catch(e){}};
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()};
+function setCoins(v){save.coins=Math.max(0,v);persist();document.querySelectorAll('.coins').forEach(e=>e.textContent=save.coins)}
+function toast(t){const e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),1800)}
+
+/* ---------- level generator (always solvable) ---------- */
+function rng(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function rayCells(i,j,d,n){const o=[];let a=i+D[d][0],b=j+D[d][1];while(inb(a,b,n)){o.push(a*n+b);a+=D[d][0];b+=D[d][1]}return o}
+function build(r,n,L){
+  const g=new Array(n*n).fill(-1),sn=[],maxLen=Math.min(5+Math.floor(L/3),10+Math.floor(L/40),14);
+  const order=[];for(let k=0;k<n*n;k++)order.push(k);
+  for(let pass=0;pass<3;pass++){
+    for(let i=order.length-1;i>0;i--){const k=Math.floor(r()*(i+1));[order[i],order[k]]=[order[k],order[i]]}
+    for(const h of order){
+      if(g[h]>=0)continue;const hi=Math.floor(h/n),hj=h%n;
+      const dirs=[0,1,2,3].sort(()=>r()-.5).sort((x,y)=>r()<.8?rayCells(hi,hj,y,n).length-rayCells(hi,hj,x,n).length:0);
+      for(const d of dirs){
+        const ray=rayCells(hi,hj,d,n);if(ray.some(c=>g[c]>=0))continue;
+        const bi=hi-D[d][0],bj=hj-D[d][1];if(!inb(bi,bj,n)||g[bi*n+bj]>=0)continue;
+        const body=[h,bi*n+bj],rs=new Set(ray),want=2+Math.floor(r()*(maxLen-1));
+        while(body.length<want){
+          const l=body[body.length-1],li=Math.floor(l/n),lj=l%n;
+          const nx=[0,1,2,3].map(e=>[li+D[e][0],lj+D[e][1]]).filter(([a,b])=>inb(a,b,n)).map(([a,b])=>a*n+b)
+            .filter(c=>g[c]<0&&!rs.has(c)&&!body.includes(c));
+          if(!nx.length)break;body.push(nx[Math.floor(r()*nx.length)]);
+        }
+        const id=sn.length;body.forEach(c=>g[c]=id);sn.push({cells:body.reverse(),d});break;
+      }
+    }
+  }
+  // difficulty score: few free lines at start, many "waves" to solve, full board
+  const gg=g.slice();let alive=sn.map((_,i)=>i),waves=0,free0=-1;
+  while(alive.length){const fr=alive.filter(i=>{const s=sn[i],h=s.cells[s.cells.length-1];return!rayCells(Math.floor(h/n),h%n,s.d,n).some(c=>gg[c]>=0)});
+    if(free0<0)free0=fr.length;if(!fr.length)break;fr.forEach(i=>sn[i].cells.forEach(c=>gg[c]=-1));alive=alive.filter(i=>!fr.includes(i));waves++}
+  const cover=g.filter(x=>x>=0).length/(n*n);
+  return{n,sn,score:free0/sn.length-waves*(.06+Math.min(.14,L/600))-cover};
+}
+const isHard=L=>L>=10&&L%10===0;
+const genCache={};
+function gen(L,seed){
+  if(seed==null&&genCache[L])return genCache[L];
+  // grid grows forever-ish: 6x6 -> 10x10 by level 21, 11x11 from 40, 12x12 from 70; every 10th level is a HARD level (+1 size)
+  let n=L<=20?Math.min(10,6+Math.floor((L-1)/5)):L<40?10:L<70?11:12;if(isHard(L))n=Math.min(12,n+1);
+  const tries=18+Math.min(90,Math.floor(L/2));let best=null;
+  for(let t=0;t<tries;t++){const c=build(rng((seed??L*7919)+t*104729+13),n,L);if(!best||c.score<best.score)best=c}
+  if(seed==null)genCache[L]=best;
+  return best;
+}
+
+/* ---------- audio: sfx + procedural music ---------- */
+let ac;const actx=()=>{try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();if(ac.state==='suspended')ac.resume()}catch(e){}return ac};
+function tone(f,t,type='sine',v=.12){if(!save.sound)return;const c=actx();if(!c)return;try{
+  const o=c.createOscillator(),g=c.createGain();o.type=type;o.frequency.setValueAtTime(f,c.currentTime);
+  o.frequency.exponentialRampToValueAtTime(f*(type==='square'?.5:1.8),c.currentTime+t);
+  g.gain.setValueAtTime(v,c.currentTime);g.gain.exponentialRampToValueAtTime(.001,c.currentTime+t);
+  o.connect(g).connect(c.destination);o.start();o.stop(c.currentTime+t)}catch(e){}}
+// haptics: Capacitor Haptics plugin in the iOS app (iPhone ignores navigator.vibrate), vibrate() elsewhere
+const HAP=window.Capacitor&&window.Capacitor.Plugins&&window.Capacitor.Plugins.Haptics;
+const buzz=ms=>{if(!save.vibe)return;try{
+  if(HAP){if(Array.isArray(ms))HAP.notification({type:'ERROR'});else HAP.impact({style:ms>=30?'MEDIUM':'LIGHT'});return}
+  navigator.vibrate&&navigator.vibrate(ms)}catch(e){}};
+const Music={timer:null,step:0,next:0,out:null,noise:null,
+  CH:[[60,64,67,71],[57,60,64,67],[53,57,60,64],[55,59,62,67]], // A: Cmaj7 Am7 Fmaj7 G6
+  CHB:[[53,57,60,64],[52,55,59,62],[50,53,57,60],[55,59,62,65]], // B: Fmaj7 Em7 Dm7 G7
+  MEL:[76,-1,79,-1,81,79,76,-1,74,-1,76,72,-1,-1,74,-1,72,-1,76,-1,79,-1,76,74,72,-1,69,-1,72,-1,-1,-1],
+  ARP:[0,1,2,3,2,1,2,3],
+  start(){const c=actx();if(!c||this.timer||!save.music)return;
+    if(!this.out){this.out=c.createGain();this.out.gain.value=.5;const lp=c.createBiquadFilter();lp.type='lowpass';lp.frequency.value=2400;this.out.connect(lp).connect(c.destination);
+      const b=c.createBuffer(1,c.sampleRate*.05,c.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*(1-i/d.length);this.noise=b}
+    this.out.gain.setTargetAtTime(.5,c.currentTime,.3);this.next=c.currentTime+.1;this.timer=setInterval(()=>this.tick(),60)},
+  stop(){if(!this.timer)return;clearInterval(this.timer);this.timer=null;try{this.out.gain.setTargetAtTime(0,ac.currentTime,.2)}catch(e){}},
+  tick(){const c=ac,beat=60/88/2;while(this.next<c.currentTime+.25){this.play(this.step,this.next);this.next+=beat;this.step++}},
+  note(m,t,dur,type,v){const c=ac,o=c.createOscillator(),g=c.createGain();o.type=type;o.frequency.value=440*2**((m-69)/12);
+    g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.01);g.gain.exponentialRampToValueAtTime(.0008,t+dur);o.connect(g).connect(this.out);o.start(t);o.stop(t+dur+.05)},
+  play(s,t){const sec=Math.floor(s/32)%4,ch=(sec===2?this.CHB:this.CH)[Math.floor(s/8)%4],i=s%8;
+    if(sec>=1&&s%2===0){const m=this.MEL[(s/2)%32|0];if(m>0)this.note(m,t,.9,'sine',.035)}
+    this.note(ch[this.ARP[i]]+12,t,.55,'triangle',.05);
+    if(i===0)this.note(ch[0]-24,t,1.6,'sine',.16);
+    if(i===4)this.note(ch[2]-12,t,1,'sine',.07);
+    if(i%2===1){const c=ac,src=c.createBufferSource(),g=c.createGain(),hp=c.createBiquadFilter();hp.type='highpass';hp.frequency.value=7000;
+      src.buffer=this.noise;g.gain.value=.05;src.connect(hp).connect(g).connect(this.out);src.start(t)}
+    if(s%32===28)this.note(ch[3]+24,t,1.2,'sine',.03)}
+};
+
+/* ---------- ads: AdMob in the iOS app, test overlay on the web ---------- */
+const AD_IDS={ // Google TEST ids. Replace with your own AdMob unit ids before release.
+  rewarded:'ca-app-pub-3940256099942544/1712485313',
+  interstitial:'ca-app-pub-3940256099942544/4411468910'};
+const Ads={A:null,
+  async init(){const A=window.Capacitor&&window.Capacitor.Plugins&&window.Capacitor.Plugins.AdMob;if(!A)return;this.A=A;
+    try{const s=await A.trackingAuthorizationStatus();if(s&&s.status==='notDetermined')await A.requestTrackingAuthorization()}catch(e){}
+    try{await A.initialize({})}catch(e){}},
+  async rewarded(label,cb){
+    if(this.A){Music.stop();try{await this.A.prepareRewardVideoAd({adId:AD_IDS.rewarded});const r=await this.A.showRewardVideoAd();if(r)cb()}catch(e){toast('No ad right now, try again soon')}Music.start();return}
+    fakeAd(label,cb)},
+  async interstitial(cb){
+    if(this.A){Music.stop();try{await this.A.prepareInterstitial({adId:AD_IDS.interstitial});await this.A.showInterstitial()}catch(e){}Music.start();cb();return}
+    fakeAd('Interstitial ad',cb)}
+};
+function fakeAd(title,cb){$('adTitle').textContent=title;$('adModal').classList.add('on');let t=2;$('adT').textContent=t;
+  const iv=setInterval(()=>{t--;$('adT').textContent=t;if(t<=0){clearInterval(iv);$('adModal').classList.remove('on');cb()}},1000)}
+
+/* ---------- board engine ---------- */
+const PAL=['#ffc94d','#ff6b6b','#4dd2ff','#7fe07a','#c99bff','#ff9f5a'];
+const SHD=['#b9861a','#c23d4a','#1d8fb8','#3f9d3c','#8a5cc4','#c76a2a'];
+const NS='http://www.w3.org/2000/svg';
+const easeIn=k=>k*k,easeOut=k=>1-(1-k)*(1-k);
+function pos(t,f){const i=Math.min(Math.floor(f),t.length-2),k=f-i;return[t[i][0]+(t[i+1][0]-t[i][0])*k,t[i][1]+(t[i+1][1]-t[i][1])*k]}
+class Board{
+  constructor(el){this.el=el}
+  load(lv){
+    const n=this.n=lv.n;this.grid=new Array(n*n).fill(-1);this.el.style.setProperty('--n',n);this.el.innerHTML='';
+    const svg=this.svg=document.createElementNS(NS,'svg');svg.setAttribute('viewBox',`0 0 ${n} ${n}`);this.el.appendChild(svg);
+    this.snakes=lv.sn.map((s,id)=>{
+      s.cells.forEach(c=>this.grid[c]=id);
+      const pts=s.cells.map(c=>[c%n+.5,Math.floor(c/n)+.5]),h=pts[pts.length-1];
+      for(let i=1;i<=n+s.cells.length+3;i++)pts.push([h[0]+D[s.d][1]*i,h[1]+D[s.d][0]*i]);
+      const g=document.createElementNS(NS,'g');g.setAttribute('class','sn');svg.appendChild(g);
+      const o={cells:s.cells,d:s.d,len:s.cells.length,track:pts,col:id%PAL.length,g,alive:true,s:0};this.draw(o);return o});
+    this.el.classList.remove('intro');void this.el.offsetWidth;this.el.classList.add('intro');
+  }
+  draw(o){
+    const t=o.track,a=o.s,b=a+o.len-1,p=[pos(t,a)];
+    for(let i=Math.floor(a)+1;i<=b;i++)p.push(t[i]);if(b%1)p.push(pos(t,b));
+    const hi=Math.min(Math.floor(b),t.length-2),hd=p[p.length-1];
+    const ang=Math.atan2(t[hi+1][1]-t[hi][1],t[hi+1][0]-t[hi][0])*180/Math.PI;
+    const d='M'+p.map(q=>q[0].toFixed(3)+' '+q[1].toFixed(3)).join('L');
+    const tri=`<polygon points=".44,0 -.06,-.4 -.06,.4" stroke-linejoin="round" stroke-width=".1"`;
+    const tf=dy=>`transform="translate(${hd[0].toFixed(3)} ${(hd[1]+dy).toFixed(3)}) rotate(${ang})"`;
+    const sh=SHD[o.col],c=PAL[o.col],ln=`fill="none" stroke-width=".36" stroke-linecap="round" stroke-linejoin="round"`;
+    o.g.innerHTML=`<path d="${d}" transform="translate(0 .07)" stroke="${sh}" ${ln}/>${tri} fill="${sh}" stroke="${sh}" ${tf(.07)}/>
+    <path d="${d}" stroke="${c}" ${ln}/>${tri} fill="${c}" stroke="${c}" ${tf(0)}/>`;
+  }
+  ray(o){const n=this.n,h=o.cells[o.len-1];let a=Math.floor(h/n)+D[o.d][0],b=h%n+D[o.d][1],k=0;
+    while(inb(a,b,n)){if(this.grid[a*n+b]>=0)return{blocked:true,k};k++;a+=D[o.d][0];b+=D[o.d][1]}return{blocked:false,k}}
+  anim(o,to,dur,ease,done){const from=o.s,t0=performance.now();
+    const f=now=>{const k=Math.min(1,(now-t0)/dur);o.s=from+(to-from)*ease(k);this.draw(o);if(k<1)requestAnimationFrame(f);else done&&done()};requestAnimationFrame(f)}
+  fly(o,r){o.alive=false;o.cells.forEach(c=>this.grid[c]=-1);this.svg.appendChild(o.g);
+    const dist=r.k+o.len+this.n*.6+1;this.anim(o,dist,Math.min(700,180+dist*38),easeIn,()=>o.g.remove())}
+  bump(o,r,done){this.anim(o,r.k+.3,90+r.k*45,easeOut,()=>{this.el.classList.add('shake');
+    this.anim(o,0,200+r.k*40,easeOut,()=>{this.el.classList.remove('shake');done()})})}
+  left(){return this.snakes.filter(o=>o.alive).length}
+  freeOne(){return this.snakes.find(o=>o.alive&&!this.ray(o).blocked)}
+}
+
+/* ---------- menu demo board (solves itself) ---------- */
+const demo=new Board($('demo'));let demoSeed=1,demoT=null;
+function demoRun(){clearInterval(demoT);demo.load(gen(2,demoSeed++*31));
+  demoT=setInterval(()=>{if(!$('menu').classList.contains('on'))return;const o=demo.freeOne();
+    if(o)demo.fly(o,demo.ray(o));else{clearInterval(demoT);setTimeout(demoRun,600)}},900)}
+
+/* ---------- game ---------- */
+const B=new Board($('board'));
+let hearts=3,busy=false,combo=0,lastT=0,mode='levels';
+function show(id){document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('on',s.id===id))}
+function openM(id){$(id).classList.add('on')}function closeM(id){$(id).classList.remove('on')}
+document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>b.closest('.modal').classList.remove('on'));
+
+function start(m){
+  mode=m;hearts=maxH();busy=false;combo=0;
+  if(m==='daily'){const d=today(),seed=[...d].reduce((a,c)=>a*31+c.charCodeAt(0),7)>>>0;B.load(gen(16,seed));$('lvLabel').textContent='Daily';$('lv').textContent='★'}
+  else{B.load(gen(save.lvl));$('lvLabel').textContent=isHard(save.lvl)?'🔥 Hard':'Level';$('lv').textContent=save.lvl}
+  document.querySelectorAll('.test').forEach(e=>e.style.visibility=TEST_MODE&&m==='levels'?'visible':'hidden');
+  $('chestbar').style.visibility=m==='levels'?'visible':'hidden';
+  $('chestFill').style.width=((save.lvl-1)%5)/5*100+'%';
+  renderHearts();count();show('game');
+  if(m==='levels')setTimeout(()=>{gen(save.lvl+1)},700); // pre-build next level while the player thinks
+  $('howto').classList.toggle('off',save.seen>=2);
+  if(!save.howShown){save.howShown=true;persist();openM('howM')}
+}
+function maxH(){return mode==='levels'&&(save.lvl>=50||(save.lvl>=30&&isHard(save.lvl)))?2:3}
+function renderHearts(){$('hearts').innerHTML=[...Array(maxH()).keys()].map(i=>`<span class="${i<hearts?'':'off'}">❤️</span>`).join('')}
+function count(){$('cnt').textContent=B.left()}
+$('board').addEventListener('pointerdown',e=>{
+  if(!B.svg)return;actx();const r=B.svg.getBoundingClientRect(),n=B.n;
+  const c=Math.floor((e.clientX-r.left)/r.width*n),w=Math.floor((e.clientY-r.top)/r.height*n);
+  if(!inb(w,c,n))return;const id=B.grid[w*n+c];if(id>=0){e.preventDefault();tap(B.snakes[id])}});
+function tap(o){
+  if(busy||!o.alive)return;
+  B.svg.querySelectorAll('.hint').forEach(e=>e.classList.remove('hint'));
+  if(save.seen<2){save.seen++;persist();if(save.seen>=2)$('howto').classList.add('off')}
+  const r=B.ray(o);
+  if(!r.blocked){
+    const now=Date.now();combo=now-lastT<900?combo+1:0;lastT=now;tone(420+Math.min(combo,8)*60,.18);buzz(8);
+    B.fly(o,r);count();if(!B.left())setTimeout(win,500);
+  }else{
+    busy=true;tone(160,.25,'square',.08);buzz([30,40,30]);
+    B.bump(o,r,()=>{hearts--;renderHearts();busy=false;if(hearts<=0)setTimeout(loseShow,200)});
+  }
+}
+let pendingCoins=0;
+function loseShow(){$('reviveBtn').innerHTML=ADS_ENABLED?'▶ Watch ad: +1 heart':'❤️ +1 heart for <i class="coin"></i> 100';$('reviveBtn').disabled=!ADS_ENABLED&&save.coins<100;openM('lose')}
+function win(){
+  tone(520,.15);setTimeout(()=>tone(660,.15),120);setTimeout(()=>tone(880,.3),240);buzz(40);
+  const st=hearts+(3-maxH());$('stars').innerHTML=[0,1,2].map(i=>`<i class="${i<st?'':'off'}" style="animation-delay:${i*150}ms">★</i>`).join('');
+  if(mode==='daily'){
+    const d=today();save.streak=save.daily===yesterday()?save.streak+1:1;save.daily=d;pendingCoins=100+Math.min(save.streak,7)*10;
+    $('winTitle').textContent='Daily done! 🔥'+save.streak;$('nextBtn').textContent='Back to menu';
+  }else{
+    const hard=isHard(save.lvl);pendingCoins=(10+st*5)*(hard?3:1);save.lvl++;$('winTitle').textContent=hard?'Hard level beaten!':st===3?'Perfect!':'Level clear!';$('nextBtn').textContent='Next level →';
+  }
+  setCoins(save.coins+pendingCoins);$('winCoins').textContent=pendingCoins;$('doubleBtn').disabled=false;$('doubleBtn').hidden=!ADS_ENABLED;
+  openM('win');confetti();
+}
+function yesterday(){const d=new Date();d.setDate(d.getDate()-1);return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()}
+$('doubleBtn').onclick=()=>{$('doubleBtn').disabled=true;Ads.rewarded('Reward ad',()=>{setCoins(save.coins+pendingCoins);$('winCoins').textContent=pendingCoins*2;tone(880,.2,'triangle')})};
+$('nextBtn').onclick=()=>{closeM('win');
+  if(mode==='daily'){goMenu();return}
+  if((save.lvl-1)%5===0){openChest();return}
+  if(ADS_ENABLED&&save.lvl>6&&save.lvl%3===0)Ads.interstitial(()=>start('levels'));else start('levels')};
+function openChest(){
+  $('chestIco').className='chest';$('chestIco').textContent='🎁';$('chestTitle').textContent='Chest unlocked!';$('chestTxt').textContent='Tap to open';$('chestBtn').hidden=true;openM('chestM');
+  $('chestIco').onclick=()=>{if($('chestBtn').hidden===false)return;const amt=[60,80,100,150][Math.floor(Math.random()*4)];
+    $('chestIco').className='chest open';$('chestIco').innerHTML='<i class="coin"></i>';$('chestTitle').textContent='+'+amt+' coins!';$('chestTxt').textContent='Keep going for the next chest';
+    setCoins(save.coins+amt);tone(660,.2,'triangle');setTimeout(()=>tone(990,.3,'triangle'),150);buzz(30);confetti();$('chestBtn').hidden=false};
+}
+$('chestBtn').onclick=()=>{closeM('chestM');start('levels')};
+$('retryBtn').onclick=()=>{closeM('lose');start(mode)};
+$('reviveBtn').onclick=()=>{
+  if(ADS_ENABLED){closeM('lose');Ads.rewarded('Revive ad',()=>{hearts=1;renderHearts()});return}
+  if(save.coins<100){toast('Not enough coins');return}
+  setCoins(save.coins-100);closeM('lose');hearts=1;renderHearts();tone(660,.2,'triangle')};
+$('restart').onclick=()=>start(mode);
+$('hintBtn').onclick=()=>{
+  if(busy)return;const o=B.freeOne();if(!o)return;
+  if(save.coins<50){$('adCoinsBtn').hidden=!ADS_ENABLED;$('coinsTxt').innerHTML=ADS_ENABLED?'A hint costs <i class="coin"></i> 50. Get free coins?':'A hint costs <i class="coin"></i> 50. Clear levels, open chests and play the Daily challenge to earn more.';openM('coinsM');return}
+  setCoins(save.coins-50);o.g.classList.add('hint');tone(700,.2,'triangle');};
+$('adCoinsBtn').onclick=()=>{closeM('coinsM');Ads.rewarded('Coins ad',()=>{setCoins(save.coins+60);toast('+60 coins!')})};
+$('prev').onclick=()=>{if(save.lvl>1){save.lvl--;persist();start('levels')}};
+$('next').onclick=()=>{save.lvl++;persist();start('levels')};
+
+/* ---------- menu ---------- */
+function goMenu(){show('menu');refreshMenu();demoRun()}
+function refreshMenu(){$('playLv').textContent='Level '+save.lvl;setCoins(save.coins);
+  const done=save.daily===today();$('dailyBtn').innerHTML=done?'✓ Daily done · come back tomorrow':'📅 Daily challenge &nbsp;+<i class="coin"></i> 100';$('dailyBtn').disabled=done}
+$('playBtn').onclick=()=>{actx();Music.start();start('levels')};
+$('dailyBtn').onclick=()=>{actx();Music.start();start('daily')};
+$('homeBtn').onclick=goMenu;
+document.querySelectorAll('.menuBtn').forEach(b=>b.onclick=()=>{b.closest('.modal').classList.remove('on');goMenu()});
+$('howBtn').onclick=()=>openM('howM');
+$('setBtn').onclick=()=>{document.querySelectorAll('.sw').forEach(s=>s.classList.toggle('on',!!save[s.dataset.k]));openM('setM')};
+document.querySelectorAll('.sw').forEach(s=>s.onclick=()=>{const k=s.dataset.k;save[k]=!save[k];persist();s.classList.toggle('on',save[k]);
+  if(k==='music'){if(save.music)Music.start();else Music.stop()}});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)Music.stop();else if(save.music&&ac)Music.start()});
+
+/* ---------- confetti ---------- */
+function confetti(){
+  const c=$('cf'),x=c.getContext('2d');c.width=innerWidth;c.height=innerHeight;
+  const ps=Array.from({length:120},()=>({x:c.width/2,y:c.height*.45,vx:(Math.random()-.5)*14,vy:-Math.random()*14-4,s:Math.random()*8+4,c:PAL[Math.floor(Math.random()*6)],a:Math.random()*6}));
+  let f=0;(function loop(){x.clearRect(0,0,c.width,c.height);
+    ps.forEach(p=>{p.vy+=.45;p.x+=p.vx;p.y+=p.vy;p.a+=.2;x.save();x.translate(p.x,p.y);x.rotate(p.a);x.fillStyle=p.c;x.fillRect(-p.s/2,-p.s/4,p.s,p.s/2);x.restore()});
+    if(++f<100)requestAnimationFrame(loop);else x.clearRect(0,0,c.width,c.height)})();
+}
+
+Ads.init();goMenu();
+}
+</script>
+</body>
+</html>
